@@ -1,0 +1,29 @@
+{
+  "name": "razorpay-lambda",
+  "version": "1.0.0",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build-script.js",
+    "build:windows": "build-lambda.bat",
+    "build:unix": "chmod +x build-lambda.sh && ./build-lambda.sh",
+    "deploy": "npm run build && aws lambda update-function-code --function-name RfidRazorpayHandler --zip-file fileb://lambda-deployment.zip",
+    "setup-db": "node create-dynamodb-table.js",
+    "setup-db:sample": "node create-dynamodb-table.js --with-sample-data",
+    "setup-db:windows": "create-dynamodb.bat",
+    "setup-db:unix": "chmod +x create-dynamodb.sh && ./create-dynamodb.sh",
+    "deploy-db": "aws cloudformation deploy --template-file dynamodb-cloudformation.yaml --stack-name rfid-transactions-stack --capabilities CAPABILITY_NAMED_IAM",
+    "test": "echo 'No tests specified'",
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "aws-sdk": "^2.1691.0",
+    "busboy": "^1.6.0",
+    "razorpay": "^2.9.4",
+    "uuid": "^10.0.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "archiver": "^5.3.2"
+  }
+}

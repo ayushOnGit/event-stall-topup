@@ -1,0 +1,44 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:BatchGetItem",
+        "dynamodb:BatchWriteItem"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:ap-south-1:*:table/menu_details",
+        "arn:aws:dynamodb:ap-south-1:*:table/menu_details/index/*",
+        "arn:aws:dynamodb:ap-south-1:*:table/rfid-transactions",
+        "arn:aws:dynamodb:ap-south-1:*:table/rfid-transactions/index/*",
+        "arn:aws:dynamodb:ap-south-1:*:table/hive-flutter-sync-transactions"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "cognito-idp:AdminInitiateAuth",
+        "cognito-idp:AdminListGroupsForUser"
+      ],
+      "Resource": [
+        "arn:aws:cognito-idp:ap-south-1:*:userpool/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:*:*:*"
+    }
+  ]
+}

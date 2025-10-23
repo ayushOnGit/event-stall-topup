@@ -1,0 +1,55 @@
+{
+  "transactions": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "cardUID": "04A1B2C3D4E5F6",
+      "topUpAmount": 500.0,
+      "previousBalance": 150.0,
+      "newBalance": 650.0,
+      "timestamp": "2025-10-23T14:30:45.123Z",
+      "operatorUsername": "operator123",
+      "deviceId": "android-abc123def456",
+      "isSynced": false,
+      "syncedAt": null,
+      "billingRefNo": "BL123456789",
+      "approvalCode": "APP7890",
+      "paymentMethod": "card",
+      "transactionRefNo": "TXN202510231430"
+    },
+    {
+      "id": "660e8400-e29b-41d4-a716-446655440001",
+      "cardUID": "04B2C3D4E5F6A1",
+      "topUpAmount": 200.0,
+      "previousBalance": 50.0,
+      "newBalance": 250.0,
+      "timestamp": "2025-10-23T14:35:20.456Z",
+      "operatorUsername": "operator123",
+      "deviceId": "android-abc123def456",
+      "isSynced": false,
+      "syncedAt": null,
+      "billingRefNo": "BL123456790",
+      "approvalCode": "APP7891",
+      "paymentMethod": "upi",
+      "transactionRefNo": "TXN202510231435"
+    },
+    {
+      "id": "770e8400-e29b-41d4-a716-446655440002",
+      "cardUID": "04C3D4E5F6A1B2",
+      "topUpAmount": 100.0,
+      "previousBalance": 0.0,
+      "newBalance": 100.0,
+      "timestamp": "2025-10-23T14:40:15.789Z",
+      "operatorUsername": "operator456",
+      "deviceId": "android-abc123def456",
+      "isSynced": false,
+      "syncedAt": null,
+      "billingRefNo": "BL123456791",
+      "approvalCode": "APP7892",
+      "paymentMethod": "cash",
+      "transactionRefNo": "TXN202510231440"
+    }
+  ],
+  "operatorUsername": "operator123",
+  "deviceId": "android-abc123def456",
+  "totalTransactions": 3
+}
