@@ -90,6 +90,7 @@ class MenuService {
         result = await this.menuRepository.create(menuItem);
       }
 
+      https://kiis0e7lfj.execute-api.ap-south-1.amazonaws.com/uat/sync-batch
       return {
         success: true,
         message: 'Menu item added successfully',

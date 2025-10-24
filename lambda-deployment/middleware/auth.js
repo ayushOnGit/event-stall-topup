@@ -41,12 +41,7 @@ class AuthMiddleware {
     if (!authResult.success) {
       throw new Error(JSON.stringify(authResult.response));
     }
-    
-    // Return user data with username for SyncController
-    return {
-      ...authResult.user,
-      username: authResult.user.username || authResult.user.sub || authResult.user['cognito:username']
-    };
+    return authResult.user;
   }
 }
 

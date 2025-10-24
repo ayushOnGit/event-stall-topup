@@ -42,9 +42,11 @@ process.chdir('..');
 
 // Create deployment zip
 console.log('Creating deployment package...');
-execSync('zip -r lambda-deployment.zip lambda-deployment/', { stdio: 'inherit' });
+// Change to deployment directory and zip from there to get correct structure
+process.chdir(deploymentDir);
+execSync('zip -r -q ../lambda-deployment.zip . -x "node_modules/*/test/*" "node_modules/*/.github/*" "node_modules/*/.eslintrc*" "node_modules/*/docs/*"', { stdio: 'inherit' });
+process.chdir('..');
 
-// Clean up
-fs.rmSync(deploymentDir, { recursive: true });
-
+// Note: Keeping lambda-deployment folder for verification
 console.log('Build complete! lambda-deployment.zip is ready for deployment.');
+console.log('Lambda deployment folder preserved for inspection.');

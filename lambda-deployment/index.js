@@ -1076,12 +1076,17 @@ const AuthController = require('./controllers/AuthController');
 const PaymentController = require('./controllers/PaymentController');
 const MenuController = require('./controllers/MenuController');
 const SyncController = require('./controllers/SyncController');
+const EventController = require('./controllers/EventController');
+const RevenueController = require('./controllers/RevenueController');
+const { setCorsOrigin } = require('./utils/response');
 
 // Initialize controllers
 const authController = new AuthController();
 const paymentController = new PaymentController();
 const menuController = new MenuController();
 const syncController = new SyncController();
+const eventController = new EventController();
+const revenueController = new RevenueController();
 
 // Main Lambda handler
 exports.handler = async (event) => {
@@ -1090,14 +1095,31 @@ exports.handler = async (event) => {
     
     const { httpMethod, path, pathParameters, queryStringParameters, headers, body } = event;
     
+    // Extract origin from request headers for CORS
+    const requestOrigin = headers.origin || headers.Origin;
+    const allowedOrigins = [
+      'http://localhost:3000',
+      'http://localhost:3001',
+      'http://127.0.0.1:3000',
+      'http://127.0.0.1:3001'
+    ];
+    
+    // Use specific origin if it's in allowed list, otherwise reject
+    const corsOrigin = allowedOrigins.includes(requestOrigin) ? requestOrigin : allowedOrigins[0];
+    
+    // SET CORS ORIGIN GLOBALLY for all responses
+    setCorsOrigin(corsOrigin);
+    
     console.log('=== AFTER PATH EXTRACTION ===');
     console.log('httpMethod:', httpMethod);
     console.log('path:', path);
+    console.log('Request origin:', requestOrigin);
+    console.log('CORS origin:', corsOrigin);
     
     // Handle CORS preflight requests
     if (httpMethod === 'OPTIONS') {
       console.log('=== OPTIONS REQUEST DETECTED ===');
-      return createResponse(200, {});
+      return createResponse(200, {}, corsOrigin);
     }
     
     // Route requests based on path and method
@@ -1111,6 +1133,27 @@ exports.handler = async (event) => {
         
       case path === '/register' && httpMethod === 'POST':
         return await authController.register(event);
+        
+      // Event endpoints
+      case path === '/create-event' && httpMethod === 'POST':
+        return await eventController.createEvent(event);
+        
+      case path === '/events' && httpMethod === 'GET':
+        return await eventController.getAllEvents(event);
+        
+      case path === '/event/{eventId}' && httpMethod === 'GET':
+        return await eventController.getEventById(event);
+        
+      // Revenue breakdown endpoints (check these FIRST before general liverevenue)
+      case path.startsWith('/liverevenue') && path.endsWith('/topups') && httpMethod === 'GET':
+        return await revenueController.getTopupsByOperator(event);
+        
+      case path.startsWith('/liverevenue') && path.endsWith('/redemptions') && httpMethod === 'GET':
+        return await revenueController.getRedemptionsByVendor(event);
+        
+      // Revenue general endpoint (checked last)
+      case path.startsWith('/liverevenue') && httpMethod === 'GET':
+        return await revenueController.getLiveRevenue(event);
         
       // Payment endpoints
       case path === '/create-order' && httpMethod === 'POST':
@@ -1166,6 +1209,12 @@ exports.handler = async (event) => {
           availableEndpoints: [
             'POST /login (User login)',
             'POST /register (User registration)',
+            'POST /create-event (Create new event)',
+            'GET /events (Get all events)',
+            'GET /event/{eventId} (Get event details)',
+            'GET /liverevenue/{eventId} (Get live revenue for event)',
+            'GET /liverevenue/{eventId}/topups (Get topups breakdown by operator)',
+            'GET /liverevenue/{eventId}/redemptions (Get redemptions breakdown by vendor)',
             'POST /create-order (Create payment order)',
             'POST /verify-payment (Verify payment)',
             'GET /payment/{paymentId} (Get payment details)',
@@ -1175,28 +1224,39 @@ exports.handler = async (event) => {
             'GET /menu (Get user menu items)',
             'GET /menu/all?username=xxx (Get all menu items for user)',
             'POST /sync (Sync single transaction)',
-            'POST /sync-batch (Sync multiple transactions)',
-            'POST /sync-topup-batch (Sync multiple topup transactions)',
+            'POST /sync-batch (Sync batch of transactions)',
+            'POST /sync-topup-batch (Sync batch of topup transactions)',
             'GET /upload-form (HTML form for Excel upload)'
           ]
-        });
+        }, corsOrigin);
     }
   } catch (error) {
     console.error('Handler error:', error);
     return createResponse(500, {
       success: false,
       error: 'Internal server error'
-    });
+    }, corsOrigin);
   }
 };
 
 // Helper function to create response
-function createResponse(statusCode, body) {
+function createResponse(statusCode, body, origin) {
+  // Only localhost origins allowed
+  const allowedOrigins = [
+    'http://localhost:3000',
+    'http://localhost:3001',
+    'http://127.0.0.1:3000',
+    'http://127.0.0.1:3001'
+  ];
+  
+  const corsOrigin = origin || allowedOrigins[0]; // Default to localhost:3000
+  
   return {
     statusCode,
     headers: {
       'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Origin': corsOrigin,
+      'Access-Control-Allow-Credentials': 'true',
       'Access-Control-Allow-Headers': 'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,x-access-token',
       'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
     },

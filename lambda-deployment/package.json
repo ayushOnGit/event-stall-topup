@@ -7,7 +7,7 @@
     "build": "node build-script.js",
     "build:windows": "build-lambda.bat",
     "build:unix": "chmod +x build-lambda.sh && ./build-lambda.sh",
-    "deploy": "npm run build && aws lambda update-function-code --function-name RfidRazorpayHandler --zip-file fileb://lambda-deployment.zip",
+    "deploy": "npm run build && aws lambda update-function-code --function-name PinelabsServicesHandler --zip-file fileb://lambda-deployment.zip",
     "setup-db": "node create-dynamodb-table.js",
     "setup-db:sample": "node create-dynamodb-table.js --with-sample-data",
     "setup-db:windows": "create-dynamodb.bat",

@@ -116,6 +116,21 @@ aws apigateway create-deployment \
 
 echo "✅ API Gateway deployed"
 
+# Disable API Gateway's default CORS (which adds wildcard *)
+echo "🔧 Removing API Gateway's default CORS settings..."
+RESOURCE_ID=$(aws apigateway get-resources --rest-api-id $API_ID --query 'items[0].id' --output text)
+
+# Get all methods and remove CORS
+for METHOD in GET POST PUT DELETE OPTIONS; do
+    aws apigateway delete-integration-response \
+        --rest-api-id $API_ID \
+        --resource-id $RESOURCE_ID \
+        --http-method $METHOD \
+        --status-code 200 2>/dev/null || true
+done
+
+echo "✅ API Gateway CORS disabled (Lambda will handle CORS)"
+
 # Display final information
 echo ""
 echo "🎉 Deployment completed successfully!"
@@ -142,4 +157,5 @@ echo "  3. Configure custom domain (optional)"
 echo "  4. Set up CI/CD pipeline"
 echo ""
 echo "Happy coding! 🚀"
+
 

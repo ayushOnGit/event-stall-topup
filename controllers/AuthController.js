@@ -98,9 +98,7 @@ class AuthController {
         Username: username,
         UserAttributes: [
           { Name: 'email', Value: `${username}@event.local` }, // Auto-generated email
-          { Name: 'name', Value: username },
-          { Name: 'custom:eventId', Value: eventId },
-          { Name: 'custom:role', Value: role }
+          { Name: 'name', Value: username }
         ],
         TemporaryPassword: password,
         MessageAction: 'SUPPRESS'
@@ -141,6 +139,8 @@ class AuthController {
 
     } catch (error) {
       console.error('Registration error:', error);
+      console.error('Error code:', error.code);
+      console.error('Error message:', error.message);
       
       // Handle specific Cognito errors
       if (error.code === 'UsernameExistsException') {
@@ -148,10 +148,15 @@ class AuthController {
       } else if (error.code === 'InvalidPasswordException') {
         return errorResponse('Password does not meet requirements', 400);
       } else if (error.code === 'InvalidParameterException') {
-        return errorResponse('Invalid registration parameters', 400);
+        console.error('Invalid parameter details:', error);
+        // Provide more helpful error message
+        if (error.message && error.message.includes('Username')) {
+          return errorResponse('Username format is invalid. Use only alphanumeric characters, underscores, and hyphens (no consecutive special characters)', 400);
+        }
+        return errorResponse('Invalid registration parameters: ' + error.message, 400);
       }
       
-      return errorResponse('Registration failed', 500);
+      return errorResponse('Registration failed: ' + error.message, 500);
     }
   }
 

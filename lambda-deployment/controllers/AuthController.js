@@ -10,6 +10,14 @@ const {
   validationErrorResponse 
 } = require('../utils/response');
 
+const dynamodb = new AWS.DynamoDB.DocumentClient({
+  region: process.env.AWS_REGION || 'ap-south-1'
+});
+
+const cognitoIdp = new AWS.CognitoIdentityServiceProvider({
+  region: process.env.AWS_REGION || 'ap-south-1'
+});
+
 class AuthController {
   constructor() {
     this.authService = new AuthService();
@@ -71,29 +79,117 @@ class AuthController {
     }
   }
 
-  // User registration
+  // Simplified user registration with event assignment
   async register(event) {
     try {
       const requestBody = JSON.parse(event.body);
-      const validation = validateRegister(requestBody);
+      
+      // Simplified validation
+      const validation = this.validateSimpleRegistration(requestBody);
       if (!validation.isValid) {
         return validationErrorResponse(validation.errors);
       }
       
-      const { username, password, role } = requestBody;
-      const registerResult = await this.authService.register(username, password, role);
-      
-      if (registerResult.success) {
-        return successResponse({
-          message: registerResult.message,
-          user: registerResult.user
-        });
-      } else {
-        return errorResponse(registerResult.error, 400);
+      const { username, password, eventId, role } = requestBody;
+
+      // Create user in Cognito with minimal attributes
+      const cognitoResult = await cognitoIdp.adminCreateUser({
+        UserPoolId: process.env.COGNITO_USER_POOL_ID,
+        Username: username,
+        UserAttributes: [
+          { Name: 'email', Value: `${username}@event.local` }, // Auto-generated email
+          { Name: 'name', Value: username },
+          { Name: 'custom:eventId', Value: eventId },
+          { Name: 'custom:role', Value: role }
+        ],
+        TemporaryPassword: password,
+        MessageAction: 'SUPPRESS'
+      }).promise();
+
+      // Add user to appropriate Cognito group
+      try {
+        await cognitoIdp.adminAddUserToGroup({
+          UserPoolId: process.env.COGNITO_USER_POOL_ID,
+          Username: username,
+          GroupName: role
+        }).promise();
+      } catch (groupError) {
+        console.warn('Could not add user to group:', groupError.message);
       }
+
+      // Store user-event mapping in DynamoDB
+      await dynamodb.put({
+        TableName: 'user-events',
+        Item: {
+          userId: username,
+          eventId: eventId,
+          role: role,
+          createdAt: new Date().toISOString(),
+          isActive: true,
+          lastLogin: null
+        }
+      }).promise();
+
+      return successResponse({
+        message: 'User registered successfully',
+        user: {
+          userId: username,
+          eventId: eventId,
+          role: role
+        }
+      });
+
     } catch (error) {
       console.error('Registration error:', error);
+      
+      // Handle specific Cognito errors
+      if (error.code === 'UsernameExistsException') {
+        return errorResponse('Username already exists', 400);
+      } else if (error.code === 'InvalidPasswordException') {
+        return errorResponse('Password does not meet requirements', 400);
+      } else if (error.code === 'InvalidParameterException') {
+        return errorResponse('Invalid registration parameters', 400);
+      }
+      
       return errorResponse('Registration failed', 500);
+    }
+  }
+
+  // Validate simplified registration payload
+  validateSimpleRegistration(data) {
+    const errors = [];
+    
+    if (!data.username || data.username.trim().length < 3) {
+      errors.push('Username must be at least 3 characters long');
+    }
+    
+    if (!data.password || data.password.length < 8) {
+      errors.push('Password must be at least 8 characters long');
+    }
+    
+    if (!data.eventId || data.eventId.trim().length === 0) {
+      errors.push('Event ID is required');
+    }
+    
+    if (!data.role || !['stall_vendor', 'top_up_counter'].includes(data.role)) {
+      errors.push('Valid role is required (stall_vendor or top_up_counter)');
+    }
+    
+    return {
+      isValid: errors.length === 0,
+      errors: errors
+    };
+  }
+
+  // Check if event exists (optional helper method)
+  async checkEventExists(eventId) {
+    try {
+      // You can implement event validation here
+      // For now, we'll assume all events are valid
+      return true;
+    } catch (error) {
+      console.error('Error checking event:', error);
+      return false;
     }
   }
 }

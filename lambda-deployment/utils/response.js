@@ -1,10 +1,19 @@
 // utils/response.js
+
+// Store corsOrigin in a module-level variable (will be set by index.js)
+let currentCorsOrigin = 'http://localhost:3000';
+
+const setCorsOrigin = (origin) => {
+  currentCorsOrigin = origin;
+};
+
 const createResponse = (statusCode, body, headers = {}) => {
   return {
     statusCode,
     headers: {
       'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Origin': currentCorsOrigin,
+      'Access-Control-Allow-Credentials': 'true',
       'Access-Control-Allow-Headers': 'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,x-access-token',
       'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
       ...headers
@@ -52,5 +61,6 @@ module.exports = {
   createResponse,
   successResponse,
   errorResponse,
-  validationErrorResponse
+  validationErrorResponse,
+  setCorsOrigin
 };
